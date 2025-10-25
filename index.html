@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;600&display=swap" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tính Lương Sản Phẩm</title>
+<style>
+
+body {  background: linear-gradient(135deg, #d558c8, #24d292);
+  min-height: 100vh;
+  color: #333;; padding: 20px; margin: 0; }
+.container { max-width: 600px; margin: auto;  background: linear-gradient(135deg, #dcb0ed, #99c99c);
+  min-height: 100vh;
+  color: #333;; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+h2 { text-align: center; margin-bottom: 20px; font-size: 35px; font-family: Dancing Script, sans-serif;  }
+select, input, button { width: 100%; padding: 10px; margin: 6px 0; font-size: 16px; border-radius: 6px; border: 1px solid #ccc; }
+button { background: #007bff; color: white; border: none; cursor: pointer; font-weight: bold; }
+button:hover { background: #0056b3; }
+.remove-btn { background: #dc3545; border: none; color: white; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
+.remove-btn:hover { background: #b02a37; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+th, td { padding: 8px; border-bottom: 1px solid #ddd; text-align: center; }
+.total { font-size: 18px; font-weight: bold; text-align: right; margin-top: 10px; }
+.actions { display: flex; gap: 10px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="container">
+<h2>Tính Lương Sản Phẩm</h2>
+<input type="text" id="employeeName" placeholder="Nhập tên nhân viên">
+<input 
+  type="text" 
+  id="searchInput" 
+  placeholder="Tìm sản phẩm..." 
+  class="w-full p-2 border rounded-md mb-3"
+/>
+<select id="productSelect"></select>
+<input type="number" id="quantity" placeholder="Nhập số lượng">
+<div class="actions">
+<button onclick="addProduct()">Thêm</button>
+<button onclick="calculateTotal()">Xóa hết</button>
+</div>
+<table id="productTable">
+<thead>
+<tr><th>Sản phẩm</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th><th></th></tr>
+</thead>
+<tbody></tbody>
+</table>
+<div class="total" id="totalDisplay">Tổng: 0đ</div>
+<div class="actions">
+<button onclick="exportWord()">Xuất Word</button>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<script>
+  const searchInput = document.getElementById("searchInput");
+
+searchInput.addEventListener("input", function () {
+  const filter = this.value.toLowerCase();
+  const options = document.querySelectorAll("#productSelect option");
+
+  options.forEach(option => {
+    const text = option.textContent.toLowerCase();
+    option.style.display = text.includes(filter) ? "" : "none";
+  });
+});
+const products = [
+{ name: "Sáp IKT 1 hũ - thùng", price: 25000 },
+{ name: "Sáp IKT 2 hũ - thùng", price: 15000 },
+{ name: "Mặt nạ bạc(nạ bạc) 1 - thùng", price: 6000 },
+{ name: "Nạ cừu 1 - bao", price: 7000 },
+{ name: "Nạ 50 - cục", price: 80000/100 },
+{ name: "Nạ 100 - cục", price: 150000/100 },
+{ name: "Nạ 200 - cục", price: 20000/10 },
+{ name: "Nạ 300 - cục", price: 20000/10 },
+{ name: "Nạ 400 - cục", price: 25000/10 },
+{ name: "Nạ 500 - cục", price: 25000/10 },
+{ name: "Nạ 1000 - cục", price: 30000/10 },
+{ name: "Bọt biển 10gói - thùng", price: 35000 },
+{ name: "Bọt biển 20gói - thùng", price: 25000 },
+{ name: "Bọt biển 40gói", price: 15000 },
+{ name: "Tẩy tế bào chết ginbi sl1 - thùng", price: 28000 },
+{ name: "Tẩy tế bào chết ginbi sl10 - thùng", price: 8000 },
+{ name: "Dầu gội gừng 1 hộp - thùng", price: 20000 },
+{ name: "Dầu gội gừng 2 hộp - thùng", price: 8000 },
+{ name: "Dầu gội gừng 3 hộp - thùng", price: 8000 },
+{ name: "Dầu gội gừng 4 hộp - thùng", price: 6000 },
+{ name: "Dầu gội gừng 6 hộp - thùng", price: 6000 },
+{ name: "Dầu gội gừng 10 hộp - thùng", price: 8000 },
+{ name: "Gội nhuộm sl1 - thùng", price: 20000 },
+{ name: "Gội nhuộm sl2 - thùng", price: 8000 },
+{ name: "Combo 2gội+1ủ - thùng ủ", price: 30000 },
+{ name: "Dầu gội gừng chai 500ml - thùng", price: 12000 },
+{ name: "Kem dưỡng tay - thùng", price: 18000 },
+{ name: "Ủ tóc 1 hũ - thùng", price: 15000 },
+{ name: "Ủ tóc 2 hũ - thùng", price: 10000 },
+{ name: "Ủ tóc 4hũ - thùng", price: 15000 },
+{ name: "Thanh sơn vỉ sl1 - vỉ", price: 25000/100 },
+{ name: "Thanh sơn vỉ sl2 - vỉ", price: 30000/100 },
+{ name: "Thanh sơn hộp sl1 - hộp", price: 20000/100 },
+{ name: "Thanh sơn hộp sl2 - hộp", price: 30000/100 },
+{ name: "Thanh sơn hộp sl3 - hộp", price: 36000/100 },
+{ name: "Thanh sơn hộp sl4 - hộp", price: 40000/100 },
+{ name: "Thanh sơn hộp sl5 - hộp", price: 50000/100 },
+{ name: "Chấm keo - 1000 cây", price: 80000/1000 },
+{ name: "Son nha đam - thùng", price: 95000 },
+{ name: "Phấn nước - thùng", price: 30000 },
+{ name: "Giấy lột mụn 100 - bao nhỏ", price: 9000 },
+{ name: "Giấy lột mụn 100 sl2 - bao nhỏ", price: 6000 },
+{ name: "Giấy lột mụn 50 - bao nhỏ", price: 15000 },
+{ name: "Giấy lột mụn 20 - bao nhỏ", price: 90000 },
+{ name: "Vaseline 1 - hộp", price: 40000/10 },
+{ name: "Vaseline 2 - hộp", price: 25000/10 },
+{ name: "Bộ thanh sơn có tem - bộ", price: 30000/100 },
+{ name: "Bộ thanh sơn không tem - bộ", price: 20000/100 },
+{ name: "Giấy nén 50viên - bao", price: 120000 },
+{ name: "Giấy nén 100viên - bao", price: 40000 },
+{ name: "Sữa rửa mặt sl1 - thùng", price: 25000 },
+{ name: "Sữa rửa mặt sl2 - thùng", price: 9000 },
+{ name: "Sữa rửa mặt sl10 - thùng", price: 4000 },
+{ name: "Giấy lột mụn sl2", price: 8000 },
+{ name: "Gel lột mụn 60g - lốc", price: 30000/12 },
+{ name: "Gel lột mụn 200g - lốc", price: 35000/12 },
+{ name: "Gel lột mụn 200g sl2 - lốc", price: 18000/12 },
+{ name: "Keratin sl1 - thùng", price: 6000 },
+{ name: "Keratin sl2 - thùng", price: 5000 }
+];
+
+const select = document.getElementById("productSelect");
+products.forEach(p => {
+  const opt = document.createElement("option");
+  opt.value = p.name;
+  opt.textContent = `${p.name} - ${Math.round(p.price).toLocaleString()}đ`;
+  select.appendChild(opt);
+});
+
+let selected = [];
+
+function addProduct() {
+  const name = select.value;
+  const qty = parseFloat(document.getElementById("quantity").value);
+  if (!qty || qty <= 0) return;
+  const product = products.find(p => p.name === name);
+  const total = product.price * qty;
+  selected.push({ name, price: product.price, qty, total });
+  renderTable();
+}
+
+function renderTable() {
+  const tbody = document.querySelector("#productTable tbody");
+  tbody.innerHTML = "";
+  selected.forEach((p, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${p.name}</td>
+      <td>${Math.round(p.price).toLocaleString()}đ</td>
+      <td>${p.qty}</td>
+      <td>${Math.round(p.total).toLocaleString()}đ</td>
+      <td><button class="remove-btn" onclick="removeProduct(${i})">Xóa</button></td>`;
+    tbody.appendChild(tr);
+  });
+  updateTotal();
+}
+
+function removeProduct(i) {
+  selected.splice(i, 1);
+  renderTable();
+}
+
+function updateTotal() {
+  const total = selected.reduce((a, b) => a + b.total, 0);
+  document.getElementById("totalDisplay").textContent = `Tổng: ${Math.round(total).toLocaleString()}đ`;
+}
+
+function calculateTotal() {
+  updateTotal();
+  selected = [];
+  renderTable();
+}
+
+
+function exportWord() {
+  const name = document.getElementById("employeeName").value.trim() || "NhanVien";
+  const date = new Date().toLocaleDateString('sv-SE');
+  const total = selected.reduce((a, b) => a + b.total, 0);
+  let content = `BẢNG LƯƠNG SẢN PHẨM\nNgày tính: ${date}\nTên nhân viên: ${name}\n\n`;
+
+  content += "Sản phẩm\tĐơn giá\tSố lượng\tThành tiền\n";
+  selected.forEach(p => {
+    content += `${p.name}\t${Math.round(p.price).toLocaleString()}đ\t${p.qty}\t${Math.round(p.total).toLocaleString()}đ\n`;
+  });
+  content += `\nTổng cộng:\t\t\t${Math.round(total).toLocaleString()}đ`;
+
+  const blob = new Blob(
+    [content],
+    { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }
+  );
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `${name}_${date}.docx`;
+  link.click();
+}
+</script>
+</body>
+</html>
